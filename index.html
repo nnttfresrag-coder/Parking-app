@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>App Parkings</title>
+    <style>
+        :root { --primary: #2c3e50; --success: #2ecc71; --danger: #e74c3c; }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #f4f7f6; margin: 0; display: flex; justify-content: center; }
+        #app { width: 100%; max-width: 400px; min-height: 100vh; background: white; box-shadow: 0 0 20px rgba(0,0,0,0.1); position: relative; }
+        
+        /* Cabecera */
+        header { background: var(--primary); color: white; padding: 20px; text-align: center; font-weight: bold; }
+        .back-btn { position: absolute; left: 10px; top: 15px; background: none; border: none; color: white; font-size: 1.5rem; cursor: pointer; display: none; }
+
+        /* Pantalla de Inicio (Botones) */
+        .menu { padding: 20px; display: flex; flex-direction: column; gap: 15px; }
+        .parking-card { background: #fff; border: 2px solid #eee; padding: 20px; border-radius: 15px; cursor: pointer; transition: 0.3s; text-align: left; font-size: 1.1rem; font-weight: 600; color: var(--primary); }
+        .parking-card:hover { border-color: var(--success); background: #f9fffb; }
+
+        /* Pantalla de Detalle */
+        .detail { display: none; padding: 40px 20px; text-align: center; }
+        .count { font-size: 6rem; font-weight: bold; color: var(--success); margin: 10px 0; }
+        .status-text { color: #666; margin-bottom: 30px; }
+    </style>
+</head>
+<body>
+
+<div id="app">
+    <header>
+        <button id="btnBack" class="back-btn" onclick="showMenu()">←</button>
+        <span id="title">PARKINGS DISPONIBLES</span>
+    </header>
+
+    <div id="menuScreen" class="menu">
+        <div class="parking-card" onclick="showDetail('La Escandelera', '3350212', '3')">📍 Parking La Escandelera</div>
+        <div class="parking-card" onclick="showDetail('Parking Asturias', '0', '0')">📍 Parking Asturias</div>
+        <div class="parking-card" onclick="showDetail('Parking San Miguel', '0', '0')">📍 Parking San Miguel</div>
+    </div>
+
+    <div id="detailScreen" class="detail">
+        <h2 id="parkingName">---</h2>
+        <div id="plazasCount" class="count">--</div>
+        <p class="status-text">Plazas Libres Actualmente</p>
+        <div id="lastUpdate" style="font-size: 0.8rem; color: #999;"></div>
+    </div>
+</div>
+
+<script>
+    let timer;
+
+    function showDetail(name, channelId, fieldNum) {
+        document.getElementById('menuScreen').style.display = 'none';
+        document.getElementById('detailScreen').style.display = 'block';
+        document.getElementById('btnBack').style.display = 'block';
+        document.getElementById('parkingName').innerText = name;
+        document.getElementById('title').innerText = "DETALLE";
+
+        if (channelId === '0') {
+            document.getElementById('plazasCount').innerText = '0';
+            document.getElementById('plazasCount').style.color = 'var(--danger)';
+            document.getElementById('lastUpdate').innerText = "Sin conexión (Próximamente)";
+        } else {
+            loadData(channelId, fieldNum);
+            // Actualizar cada 15 seg mientras esté en esta pantalla
+            timer = setInterval(() => loadData(channelId, fieldNum), 15000);
+        }
+    }
+
+    function showMenu() {
+        clearInterval(timer);
+        document.getElementById('menuScreen').style.display = 'flex';
+        document.getElementById('detailScreen').style.display = 'none';
+        document.getElementById('btnBack').style.display = 'none';
+        document.getElementById('title').innerText = "PARKINGS DISPONIBLES";
+    }
+
+    function loadData(id, field) {
+        const url = `https://api.thingspeak.com/channels/${id}/fields/${field}.json?results=1`;
+        
+        fetch(url)
+            .then(res => res.json())
+            .then(data => {
+                const valor = data.feeds[0][`field${field}`] || 0;
+                const el = document.getElementById('plazasCount');
+                el.innerText = valor;
+                el.style.color = parseInt(valor) > 0 ? 'var(--success)' : 'var(--danger)';
+                document.getElementById('lastUpdate').innerText = "Actualizado: " + new Date().toLocaleTimeString();
+            })
+            .catch(() => {
+                document.getElementById('plazasCount').innerText = "Error";
+            });
+    }
+</script>
+
+</body>
+</html>
